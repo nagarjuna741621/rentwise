@@ -158,28 +158,74 @@ app.all("/mcp/:key", (req, res) => res.status(405).json({ jsonrpc: "2.0", error:
 
 // ---------- Pages ----------
 const CSS = `
-:root{--bg:#eef2f5;--fg:#13202c;--mut:#5d6b78;--card:#fff;--line:#d9e1e8;--acc:#1b4dd8;--acc-fg:#fff;--ok:#0b7a53;--warn:#a15c00;--bad:#c4271c}
-@media(prefers-color-scheme:dark){:root{--bg:#0e151c;--fg:#e8eef3;--mut:#93a2af;--card:#16212b;--line:#263543;--acc:#6f95ff;--acc-fg:#08101a;--ok:#4cc79a;--warn:#f0b04a;--bad:#ff7d72}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 "Avenir Next","Segoe UI",system-ui,sans-serif}
-main{max-width:860px;margin:0 auto;padding:28px 18px 80px}h1{font-size:2.3rem;line-height:1.1;letter-spacing:-.03em;margin:.2em 0 .4em}h2{font-size:1.15rem;margin:0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin:16px 0}.mut{color:var(--mut)}
-table{width:100%;border-collapse:collapse}td,th{padding:9px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:middle;font-size:.95rem}th{border:0;color:var(--mut);font-weight:600}
+:root{--bg:#07090d;--fg:#f4efe6;--mut:#98a2ad;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.1);--acc:#f2b84b;--acc2:#ff8a4c;--ok:#5ee0a0;--warn:#f2b84b;--bad:#ff6b5e;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 Manrope,"Avenir Next","Segoe UI",system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.07;z-index:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.glow{position:fixed;border-radius:50%;filter:blur(100px);pointer-events:none;z-index:0;animation:drift 18s ease-in-out infinite alternate}
+.g1{width:540px;height:540px;background:#f2a43a;opacity:.3;top:-180px;left:-140px}
+.g2{width:500px;height:500px;background:#3a52f2;opacity:.26;bottom:-200px;right:-150px;animation-delay:-8s}
+@keyframes drift{to{transform:translate(70px,45px) scale(1.18)}}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.rise{animation:rise 1s cubic-bezier(.2,.7,.2,1) both}.d1{animation-delay:.12s}.d2{animation-delay:.26s}.d3{animation-delay:.42s}.d4{animation-delay:.6s}
+main{position:relative;z-index:1;max-width:920px;margin:0 auto;padding:22px 18px 90px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.04em;margin-bottom:38px}
+.brand i{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 0 20px var(--acc)}
+h1{font:400 clamp(2.5rem,7.5vw,4.9rem)/1.02 "Instrument Serif",Georgia,serif;letter-spacing:-.02em;margin:.1em 0 .35em}
+h1.sm{font-size:clamp(1.9rem,5vw,2.9rem)}
+h1 em{font-style:italic;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.08em}
+h2{font-size:1.1rem;margin:0 0 4px;font-weight:700}
+.eyebrow{text-transform:uppercase;letter-spacing:.22em;font-size:.75rem;color:var(--acc);font-weight:700;margin:0}
+.lede{font-size:1.15rem;color:#c9d0d8;max-width:560px}
+.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin:18px 0;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 24px 60px -30px #000}
+table{width:100%;border-collapse:collapse}td,th{padding:10px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:middle;font-size:.95rem}th{border:0;color:var(--mut);font-weight:600;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
 .table-wrap{overflow-x:auto}
-.pill{display:inline-block;padding:1px 10px;border-radius:99px;font-size:.82rem;font-weight:600;border:1px solid currentColor}.paid{color:var(--ok)}.pending,.submitted{color:var(--warn)}.overdue{color:var(--bad)}
-button,.btn{font:inherit;font-weight:600;background:var(--acc);color:var(--acc-fg);border:0;border-radius:8px;padding:9px 16px;cursor:pointer;text-decoration:none;display:inline-block}
-button.ghost{background:transparent;color:var(--acc);border:1px solid var(--line);padding:4px 10px;font-size:.88rem}
-input,textarea{font:inherit;width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}label{display:block;font-weight:600;font-size:.9rem;margin:12px 0 4px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:600px){.grid{grid-template-columns:1fr}h1{font-size:1.8rem}}
-code{background:var(--bg);padding:2px 6px;border-radius:5px;word-break:break-all}details summary{cursor:pointer;font-weight:600;color:var(--acc)}
+.pill{display:inline-block;padding:1px 11px;border-radius:99px;font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border:1px solid currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+.paid{color:var(--ok)}.pending,.submitted{color:var(--warn)}.overdue{color:var(--bad)}
+button,.btn{font:inherit;font-weight:800;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1a1206;border:0;border-radius:12px;padding:11px 22px;cursor:pointer;text-decoration:none;display:inline-block;box-shadow:0 10px 30px -10px var(--acc);transition:transform .2s,box-shadow .2s}
+button:hover,.btn:hover{transform:translateY(-2px);box-shadow:0 16px 36px -10px var(--acc)}
+button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line);padding:4px 12px;font-size:.85rem;font-weight:600;box-shadow:none}
+button.ghost:hover{border-color:var(--acc);color:var(--acc);box-shadow:none}
+input,textarea{font:inherit;width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.05);color:var(--fg)}
+input::placeholder{color:var(--mut)}label{display:block;font-weight:600;font-size:.85rem;color:var(--mut);margin:14px 0 5px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:600px){.grid{grid-template-columns:1fr}}
+code{background:rgba(255,255,255,.07);color:var(--acc);padding:3px 8px;border-radius:8px;word-break:break-all;font-size:.88rem}
+details summary{cursor:pointer;font-weight:700;color:var(--acc);margin-top:6px}
+img{background:#fff;padding:8px;border-radius:14px}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}form.inline{display:inline}
+.cta{display:flex;gap:10px;max-width:480px;margin-top:26px}.cta input{flex:1}@media(max-width:520px){.cta{flex-direction:column}}
+.stage{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;margin-top:56px}@media(max-width:720px){.stage{grid-template-columns:1fr}}
+.bubble{border-radius:16px;padding:12px 16px;margin:10px 0;font-size:.95rem}.you{background:rgba(255,255,255,.09);margin-left:34px}.ai{background:rgba(242,184,75,.13);border:1px solid rgba(242,184,75,.3);margin-right:34px}
+.mini{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.mini:first-of-type{border:0}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:42px}@media(max-width:720px){.steps{grid-template-columns:1fr}}
+.steps b{display:block;font:italic 400 2.4rem/1 "Instrument Serif",Georgia,serif;color:var(--acc)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;
-const page = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body><main>${body}</main></body></html>`;
+const page = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet"><style>${CSS}</style></head><body><div class="glow g1"></div><div class="glow g2"></div><main><div class="brand"><i></i>RENTWISE</div>${body}</main></body></html>`;
 
 app.get("/", (req, res) => res.send(page("Rentwise", `
-<h1>Tell Claude about your tenant once.<br>Rent collection runs itself.</h1>
-<p class="mut">Claude writes the agreement and the reminder messages. Rentwise hosts the tenant's pay link, tracks who has paid, and sends the reminders every month.</p>
-<div class="card"><form method="post" action="/signup"><label for="n">Your name</label><input id="n" name="name" required placeholder="Ravi Kumar"><p><button>Create my account</button></p></form></div>
-<div class="card"><h2>How it works</h2><p>1. Create your account and copy your Claude connector link.<br>2. In Claude, add it as a custom connector.<br>3. Ask Claude: "Add Priya as a tenant in Flat 4B at ₹18,000, due on the 5th, and write a friendly agreement and reminders."<br>4. Review it on your dashboard. Priya gets a pay link.</p></div>`)));
+<section>
+<p class="eyebrow rise">Rent collection, on autopilot</p>
+<h1 class="rise d1">Tell Claude once.<br><em>Get paid every month.</em></h1>
+<p class="lede rise d2">Claude writes the agreement and the reminders. Rentwise hosts your tenant's pay link, tracks who has paid, and nudges on schedule. No more chasing.</p>
+<form class="cta rise d3" method="post" action="/signup"><label class="sr" for="n">Your name</label><input id="n" name="name" required placeholder="Your name"><button>Start free</button></form>
+</section>
+<section class="stage rise d4">
+<div class="card"><p class="eyebrow">In Claude</p>
+<div class="bubble you">Add Priya to Flat 4B at ₹18,000, due on the 5th. Write a friendly agreement and reminders.</div>
+<div class="bubble ai">Done. Priya's pay link is ready, and reminders are scheduled.</div></div>
+<div class="card"><p class="eyebrow">In Rentwise</p>
+<div class="mini"><span>Priya · Flat 4B</span><span class="pill pending">pending</span></div>
+<div class="mini"><span>Ravi · Shop 2</span><span class="pill paid">paid</span></div>
+<div class="mini"><span>Anil · Unit 9</span><span class="pill overdue">overdue</span></div></div>
+</section>
+<section class="steps rise d4">
+<div><b>1</b><h2>Connect Claude</h2><p class="mut">Paste one link into Claude's connectors.</p></div>
+<div><b>2</b><h2>Describe your tenant</h2><p class="mut">Claude drafts the agreement and the reminder messages.</p></div>
+<div><b>3</b><h2>Relax</h2><p class="mut">Tenants pay by UPI link. You confirm and reminders go out by themselves.</p></div>
+</section>`)));
 
 app.post("/signup", (req, res) => {
   const key = rid();
@@ -213,10 +259,10 @@ app.get("/app/:key", (req, res) => {
 ${f("tenant_name", "Tenant name", t.tenant_name)}${f("property", "Property", t.property)}${f("rent", "Monthly rent (₹)", t.rent, "number")}${f("due_day", "Due day (1-28)", t.due_day, "number")}${f("tenant_email", "Tenant email", t.tenant_email)}${f("tenant_phone", "Tenant phone", t.tenant_phone)}</div>
 ${ta("msg_before", "Reminder, 3 days before", t.msg_before)}${ta("msg_due", "Reminder, on due date", t.msg_due)}${ta("msg_overdue", "Reminder, while overdue", t.msg_overdue)}${ta("agreement", "Agreement draft", t.agreement, 8)}
 <p class="mut">Placeholders: {tenant} {amount} {month} {property} {link}</p><p><button>Save changes</button></p></form></details></section>`;
-  }).join("") || `<div class="card"><p>No tenants yet. Connect Claude below and ask it to add your first tenant.</p></div>`;
+  }).join("") || `<div class="card"><p>No tenants yet. Connect Claude using the box above and ask it to add your first tenant.</p></div>`;
   const outbox = db.prepare("select n.*, t.tenant_name from nudges n join dues d on d.id=n.due_id join tenancies t on t.id=d.tenancy_id where t.landlord_id=? order by n.id desc limit 10").all(L.id)
     .map((n) => `<tr><td>${esc(n.sent_at)}</td><td>${esc(n.tenant_name)}</td><td>${esc(n.channel)}</td><td>${esc(n.body)}</td></tr>`).join("");
-  res.send(page("Dashboard", `<h1>Hi ${esc(L.name)}</h1>
+  res.send(page("Dashboard", `<h1 class="sm">Hi, <em>${esc(L.name)}</em></h1>
 <div class="card"><h2>Connect Claude</h2><p>Claude → Settings → Connectors → Add custom connector. Paste this link:</p><p><code>${BASE}/mcp/${k}</code></p><p class="mut">Keep this page's link private: it is your login.</p></div>
 ${cards}
 <div class="card"><h2>Reminders sent</h2>${outbox ? `<div class="table-wrap"><table><tr><th>When</th><th>To</th><th>Via</th><th>Message</th></tr>${outbox}</table></div>` : '<p class="mut">Reminders go out automatically 3 days before the due date, on it, and every 3 days while overdue.</p>'}</div>`));
@@ -255,7 +301,7 @@ ${open.status === "submitted" ? `<p><span class="pill submitted">submitted</span
 <form method="post" action="/t/${t.token}/paid"><input type="hidden" name="due_id" value="${open.id}"><label for="u">After paying, enter the UPI transaction ID (UTR)</label><input id="u" name="utr" required minlength="6"><p><button>I've paid</button></p></form>`}</div>`;
   }
   const hist = dues.filter((d) => d.status === "paid").map((d) => `<tr><td>${esc(d.month)}</td><td>${inr(d.amount)}</td><td>Paid ${esc(d.paid_at || "")}</td></tr>`).join("");
-  res.send(page("Rent", `<h1>${esc(t.property)}</h1><p class="mut">Hello ${esc(t.tenant_name)}</p>${pay}
+  res.send(page("Rent", `<h1 class="sm">${esc(t.property)}</h1><p class="mut">Hello ${esc(t.tenant_name)}</p>${pay}
 <div class="card"><h2>Rental agreement (draft)</h2>${t.accepted_at ? `<p><span class="pill paid">accepted</span> ${esc(t.accepted_at)}</p>` : ""}<details ${t.accepted_at ? "" : "open"}><summary>Read agreement</summary><p style="white-space:pre-wrap">${esc(t.agreement || "No agreement text added yet.")}</p></details>
 ${t.accepted_at || !t.agreement ? "" : `<form method="post" action="/t/${t.token}/accept"><button>I have read and accept</button></form>`}
 <p class="mut">This is an acknowledgment of a draft, not a registered or stamped rent agreement.</p></div>
