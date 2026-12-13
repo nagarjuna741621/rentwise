@@ -185,8 +185,8 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px 6px;border-top:1px 
 .paid{color:var(--ok)}.pending,.submitted{color:var(--warn)}.overdue{color:var(--bad)}
 button,.btn{font:inherit;font-weight:800;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1a1206;border:0;border-radius:12px;padding:11px 22px;cursor:pointer;text-decoration:none;display:inline-block;box-shadow:0 10px 30px -10px var(--acc);transition:transform .2s,box-shadow .2s}
 button:hover,.btn:hover{transform:translateY(-2px);box-shadow:0 16px 36px -10px var(--acc)}
-button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line);padding:4px 12px;font-size:.85rem;font-weight:600;box-shadow:none}
-button.ghost:hover{border-color:var(--acc);color:var(--acc);box-shadow:none}
+button.ghost,a.ghost{text-decoration:none;display:inline-block;border-radius:12px;background:transparent;color:var(--fg);border:1px solid var(--line);padding:4px 12px;font-size:.85rem;font-weight:600;box-shadow:none}
+button.ghost:hover,a.ghost:hover{border-color:var(--acc);color:var(--acc);box-shadow:none}
 input,textarea{font:inherit;width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.05);color:var(--fg)}
 input::placeholder{color:var(--mut)}label{display:block;font-weight:600;font-size:.85rem;color:var(--mut);margin:14px 0 5px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -201,6 +201,9 @@ img{background:#fff;padding:8px;border-radius:14px}
 .mini{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.mini:first-of-type{border:0}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:42px}@media(max-width:720px){.steps{grid-template-columns:1fr}}
 .steps b{display:block;font:italic 400 2.4rem/1 "Instrument Serif",Georgia,serif;color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:10px 0}@media(max-width:600px){.stats{grid-template-columns:1fr}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 20px}.stat span{color:var(--mut);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700}.stat b{display:block;font:400 2.2rem/1.1 "Instrument Serif",Georgia,serif}
+@media print{body{background:#fff;color:#000}body::before,.glow,.brand,.noprint{display:none!important}.card{background:#fff;border-color:#bbb;box-shadow:none}td,.mut{color:#000!important}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;
 const page = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet"><style>${CSS}</style></head><body><div class="glow g1"></div><div class="glow g2"></div><main><div class="brand"><i></i>RENTWISE</div>${body}</main></body></html>`;
@@ -246,7 +249,9 @@ app.get("/app/:key", (req, res) => {
     const dues = db.prepare("select * from dues where tenancy_id=? order by month desc limit 12").all(t.id);
     const rows = dues.map((d) => {
       const s = statusOf(d);
-      const act = d.status === "paid" ? "" : `<form class="inline" method="post" action="/app/${k}/due/${d.id}/paid"><button class="ghost">${s === "submitted" ? "Confirm payment" : "Mark paid"}</button></form> <form class="inline" method="post" action="/app/${k}/due/${d.id}/nudge"><button class="ghost">Send reminder</button></form>`;
+      const ph = String(t.tenant_phone || "").replace(/\D/g, ""), num = ph.length === 10 ? "91" + ph : ph;
+      const wa = `https://wa.me/${num}?text=${encodeURIComponent(fill(t["msg_" + (s === "overdue" ? "overdue" : "due")], t, d))}`;
+      const act = d.status === "paid" ? `<a class="ghost" href="/t/${t.token}/receipt/${d.id}">Receipt</a>` : `<form class="inline" method="post" action="/app/${k}/due/${d.id}/paid"><button class="ghost">${s === "submitted" ? "Confirm payment" : "Mark paid"}</button></form> <form class="inline" method="post" action="/app/${k}/due/${d.id}/nudge"><button class="ghost">Send reminder</button></form> <a class="ghost" target="_blank" rel="noopener" href="${esc(wa)}">WhatsApp</a>`;
       return `<tr><td>${esc(d.month)}</td><td>${inr(d.amount)}</td><td><span class="pill ${s}">${s}</span></td><td>${esc(d.utr || "")}</td><td>${act}</td></tr>`;
     }).join("");
     const f = (n, label, v, type = "text") => `<div><label for="${n}${t.id}">${label}</label><input id="${n}${t.id}" name="${n}" type="${type}" value="${esc(v)}"></div>`;
@@ -260,9 +265,12 @@ ${f("tenant_name", "Tenant name", t.tenant_name)}${f("property", "Property", t.p
 ${ta("msg_before", "Reminder, 3 days before", t.msg_before)}${ta("msg_due", "Reminder, on due date", t.msg_due)}${ta("msg_overdue", "Reminder, while overdue", t.msg_overdue)}${ta("agreement", "Agreement draft", t.agreement, 8)}
 <p class="mut">Placeholders: {tenant} {amount} {month} {property} {link}</p><p><button>Save changes</button></p></form></details></section>`;
   }).join("") || `<div class="card"><p>No tenants yet. Connect Claude using the box above and ask it to add your first tenant.</p></div>`;
+  const cur = today().slice(0, 7), all = db.prepare("select d.* from dues d join tenancies t on t.id=d.tenancy_id where t.landlord_id=?").all(L.id);
+  const sum = (a) => a.reduce((x, d) => x + d.amount, 0);
+  const stats = ts.length ? `<div class="stats"><div class="stat"><span>Expected this month</span><b>${inr(sum(all.filter((d) => d.month === cur)))}</b></div><div class="stat"><span>Collected</span><b class="paid">${inr(sum(all.filter((d) => d.month === cur && d.status === "paid")))}</b></div><div class="stat"><span>Overdue</span><b class="overdue">${inr(sum(all.filter((d) => statusOf(d) === "overdue")))}</b></div></div>` : "";
   const outbox = db.prepare("select n.*, t.tenant_name from nudges n join dues d on d.id=n.due_id join tenancies t on t.id=d.tenancy_id where t.landlord_id=? order by n.id desc limit 10").all(L.id)
     .map((n) => `<tr><td>${esc(n.sent_at)}</td><td>${esc(n.tenant_name)}</td><td>${esc(n.channel)}</td><td>${esc(n.body)}</td></tr>`).join("");
-  res.send(page("Dashboard", `<h1 class="sm">Hi, <em>${esc(L.name)}</em></h1>
+  res.send(page("Dashboard", `<h1 class="sm">Hi, <em>${esc(L.name)}</em></h1>${stats}
 <div class="card"><h2>Connect Claude</h2><p>Claude → Settings → Connectors → Add custom connector. Paste this link:</p><p><code>${BASE}/mcp/${k}</code></p><p class="mut">Keep this page's link private: it is your login.</p></div>
 ${cards}
 <div class="card"><h2>Reminders sent</h2>${outbox ? `<div class="table-wrap"><table><tr><th>When</th><th>To</th><th>Via</th><th>Message</th></tr>${outbox}</table></div>` : '<p class="mut">Reminders go out automatically 3 days before the due date, on it, and every 3 days while overdue.</p>'}</div>`));
@@ -300,12 +308,21 @@ ${open.status === "submitted" ? `<p><span class="pill submitted">submitted</span
       `<p><a class="btn" href="${esc(upi)}">Pay with UPI app</a></p><p><img alt="UPI QR code" width="180" height="180" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upi)}"></p>
 <form method="post" action="/t/${t.token}/paid"><input type="hidden" name="due_id" value="${open.id}"><label for="u">After paying, enter the UPI transaction ID (UTR)</label><input id="u" name="utr" required minlength="6"><p><button>I've paid</button></p></form>`}</div>`;
   }
-  const hist = dues.filter((d) => d.status === "paid").map((d) => `<tr><td>${esc(d.month)}</td><td>${inr(d.amount)}</td><td>Paid ${esc(d.paid_at || "")}</td></tr>`).join("");
+  const hist = dues.filter((d) => d.status === "paid").map((d) => `<tr><td>${esc(d.month)}</td><td>${inr(d.amount)}</td><td>Paid ${esc(d.paid_at || "")}</td><td><a class="ghost" href="/t/${t.token}/receipt/${d.id}">Receipt</a></td></tr>`).join("");
   res.send(page("Rent", `<h1 class="sm">${esc(t.property)}</h1><p class="mut">Hello ${esc(t.tenant_name)}</p>${pay}
 <div class="card"><h2>Rental agreement (draft)</h2>${t.accepted_at ? `<p><span class="pill paid">accepted</span> ${esc(t.accepted_at)}</p>` : ""}<details ${t.accepted_at ? "" : "open"}><summary>Read agreement</summary><p style="white-space:pre-wrap">${esc(t.agreement || "No agreement text added yet.")}</p></details>
 ${t.accepted_at || !t.agreement ? "" : `<form method="post" action="/t/${t.token}/accept"><button>I have read and accept</button></form>`}
 <p class="mut">This is an acknowledgment of a draft, not a registered or stamped rent agreement.</p></div>
 ${hist ? `<div class="card"><h2>Receipts</h2><table>${hist}</table></div>` : ""}`));
+});
+app.get("/t/:token/receipt/:id", (req, res) => {
+  const r = db.prepare("select d.*, t.tenant_name, t.property, t.landlord_id from dues d join tenancies t on t.id=d.tenancy_id where t.token=? and d.id=? and d.status='paid'").get(req.params.token, req.params.id);
+  if (!r) return res.status(404).send(page("Not found", "<h1>Receipt not found</h1>"));
+  const L = db.prepare("select * from landlords where id=?").get(r.landlord_id);
+  const row = (a, b) => `<tr><td class="mut">${a}</td><td>${b}</td></tr>`;
+  res.send(page("Rent receipt", `<h1 class="sm">Rent <em>receipt</em></h1><div class="card"><table>
+${row("Receipt no.", "RW-" + String(r.id).padStart(5, "0"))}${row("Received from", esc(r.tenant_name))}${row("Property", esc(r.property))}${row("Rent for", esc(r.month))}${row("Amount", "<b>" + inr(r.amount) + "</b>")}${row("Paid on", esc(r.paid_at))}${row("UPI transaction ID", esc(r.utr || "Cash / other"))}${row("Received by", esc(L.name))}</table></div>
+<p class="noprint"><button onclick="window.print()">Print / Save as PDF</button> <a class="ghost" href="/t/${req.params.token}">Back</a></p>`));
 });
 app.post("/t/:token/accept", (req, res) => {
   db.prepare("update tenancies set accepted_at=? where token=? and accepted_at is null").run(new Date().toISOString().slice(0, 16).replace("T", " "), req.params.token);
